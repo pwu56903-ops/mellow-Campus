@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>奶茶日常 Mellow Campus｜導覽版</title><style>
+:root{--bg:#fbf4eb;--card:#fffdf9;--ink:#554438;--accent:#b9825b;--soft:#ead8c7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,"Noto Sans TC",sans-serif}
+header{text-align:center;padding:30px 16px;background:linear-gradient(135deg,#efddca,#fff8ef)}
+h1{margin:0;font-size:clamp(26px,5vw,38px)}header p{margin:8px 0 0}
+nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:14px}
+button{border:0;border-radius:12px;padding:10px 14px;background:var(--accent);color:white;font-weight:bold;cursor:pointer}
+button.alt{background:var(--soft);color:var(--ink)}
+main{max-width:1050px;margin:auto;padding:12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--soft);border-radius:18px;padding:18px;box-shadow:0 5px 18px #6b4b2b0c}
+h2{font-size:19px;margin:0 0 12px}label{display:block;font-size:14px;margin:9px 0 5px}
+input,textarea,select{width:100%;padding:11px;border:1px solid var(--soft);border-radius:10px;background:white;color:var(--ink);font:inherit}
+textarea{min-height:72px}.row{display:flex;gap:8px}.row>*{flex:1}
+.item{padding:9px 0;border-bottom:1px dashed var(--soft)}.muted{font-size:13px;color:#927e6d}
+.big{text-align:center;font-size:32px;font-weight:bold;margin:14px}
+footer{text-align:center;padding:24px;color:#927e6d;font-size:13px}
+
+
+@media(min-width:760px){main{display:grid;grid-template-columns:190px 1fr;gap:16px}.grid{grid-template-columns:1fr}.card{margin-bottom:0}}
+.grid{gap:12px}
+
+</style></head><body>
+<header><h1>🧋 奶茶日常 Mellow Campus</h1><p>把課業、心情與重要日子整理在同一個地方。</p></header>
+<nav><button onclick="document.getElementById('planner').scrollIntoView()">記事</button><button class="alt" onclick="document.getElementById('focus').scrollIntoView()">番茄鐘</button><button class="alt" onclick="document.getElementById('mood').scrollIntoView()">心情</button><button class="alt" onclick="document.getElementById('countdown').scrollIntoView()">倒數</button></nav>
+<main>
+<div class="grid">
+<section class="card" id="planner"><h2>📝 今日記事</h2><label>記事標題</label><input id="taskTitle" placeholder="例如：完成統計作業"><label>記事內容</label><textarea id="taskNote" placeholder="寫下今天要完成的事…"></textarea><button onclick="addTask()">新增記事</button><div id="taskList"></div></section>
+<section class="card" id="focus"><h2>⏳ 專注番茄鐘</h2><label>專注分鐘數</label><input id="focusMinutes" type="number" min="1" max="180" value="25"><div class="big" id="clock">25:00</div><div class="row"><button onclick="startTimer()">開始</button><button class="alt" onclick="stopTimer()">暫停</button><button class="alt" onclick="resetTimer()">重設</button></div><p class="muted" id="timerMessage">準備開始專注。</p></section>
+<section class="card" id="mood"><h2>🌷 每日心情</h2><label>今天的心情</label><select id="feeling"><option>😊 開心</option><option>😌 平靜</option><option>🥰 充實</option><option>😐 普通</option><option>🥺 有點累</option><option>🌧️ 低落</option></select><label>心情備註</label><textarea id="moodNote" placeholder="今天有什麼想記錄的事？"></textarea><button onclick="saveMood()">儲存心情</button><div id="moodList"></div></section>
+<section class="card" id="countdown"><h2>📅 重要日子倒數</h2><label>事件名稱</label><input id="eventName" placeholder="例如：期末報告"><label>日期</label><input id="eventDate" type="date"><button onclick="addEvent()">新增倒數</button><div id="eventList"></div></section>
+<section class="card"><h2>📊 我的使用統計</h2><p>記事總數：<b id="taskTotal">0</b></p><p>已完成記事：<b id="taskDone">0</b></p><p>心情紀錄：<b id="moodTotal">0</b></p><p>倒數事件：<b id="eventTotal">0</b></p><p class="muted">資料會自動儲存在目前裝置的瀏覽器。</p></section>
+<section class="card"><h2>🎨 個人主題</h2><label>選擇網站配色</label><select id="theme" onchange="setTheme(this.value)"><option value="latte">奶茶米色</option><option value="pink">草莓牛奶</option><option value="matcha">抹茶拿鐵</option><option value="night">夜間可可</option></select><label>桌布小語</label><input id="quote" placeholder="例如：今天也慢慢來就好"><button onclick="saveQuote()">套用小語</button><p id="quoteDisplay" class="muted"></p></section>
+</div></main><footer>Made with ☕ · Mellow Campus</footer><script>
+const $=id=>document.getElementById(id);
+const read=(k,d=[])=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let tasks=read('mellow_tasks'), moods=read('mellow_moods'), events=read('mellow_events');
+let left=25*60, timer=null;
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function render(){
+ $('taskList').innerHTML=tasks.map((t,i)=>`<div class="item"><label><input type="checkbox" style="width:auto" ${t.done?'checked':''} onchange="toggleTask(${i})"> ${safe(t.title)}</label><div>${safe(t.note)}</div><button class="alt" onclick="removeTask(${i})">刪除</button></div>`).join('')||'<p class="muted">目前還沒有記事。</p>';
+ $('moodList').innerHTML=moods.slice(-5).reverse().map(m=>`<div class="item"><b>${safe(m.feeling)}</b> <span class="muted">${safe(m.day)}</span><div>${safe(m.note)}</div></div>`).join('')||'<p class="muted">寫下今天的心情吧。</p>';
+ $('eventList').innerHTML=events.map((e,i)=>{let n=Math.ceil((new Date(e.date+'T00:00:00')-new Date(new Date().toDateString()))/86400000);return `<div class="item"><b>${safe(e.name)}</b>：${n<0?'已過 '+Math.abs(n)+' 天':n===0?'就是今天！':'還有 '+n+' 天'} <button class="alt" onclick="removeEvent(${i})">刪除</button></div>`}).join('')||'<p class="muted">還沒有倒數事件。</p>';
+ $('taskTotal').textContent=tasks.length;$('taskDone').textContent=tasks.filter(t=>t.done).length;$('moodTotal').textContent=moods.length;$('eventTotal').textContent=events.length;
+}
+function addTask(){let title=$('taskTitle').value.trim();if(!title)return alert('請輸入記事標題');tasks.push({title,note:$('taskNote').value,done:false});write('mellow_tasks',tasks);$('taskTitle').value='';$('taskNote').value='';render();}
+function toggleTask(i){tasks[i].done=!tasks[i].done;write('mellow_tasks',tasks);render();}
+function removeTask(i){tasks.splice(i,1);write('mellow_tasks',tasks);render();}
+function saveMood(){moods.push({feeling:$('feeling').value,note:$('moodNote').value,day:new Date().toLocaleDateString('zh-TW')});write('mellow_moods',moods);$('moodNote').value='';render();}
+function addEvent(){let name=$('eventName').value.trim(),date=$('eventDate').value;if(!name||!date)return alert('請填寫事件名稱和日期');events.push({name,date});write('mellow_events',events);$('eventName').value='';$('eventDate').value='';render();}
+function removeEvent(i){events.splice(i,1);write('mellow_events',events);render();}
+function showTime(){ $('clock').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');}
+function startTimer(){if(timer)return;timer=setInterval(()=>{if(left>0){left--;showTime()}else{stopTimer();$('timerMessage').textContent='完成一輪專注，記得休息一下！';alert('專注完成！')}},1000);$('timerMessage').textContent='專注進行中…';}
+function stopTimer(){clearInterval(timer);timer=null;}
+function resetTimer(){stopTimer();left=Math.max(1,Number($('focusMinutes').value)||25)*60;showTime();$('timerMessage').textContent='計時已重設。';}
+function setTheme(name){const themes={latte:['#fbf4eb','#fffdf9','#554438','#b9825b','#ead8c7'],pink:['#fff0f2','#fffafb','#68434c','#d98e9d','#f4d5dc'],matcha:['#f1f4e9','#fcfff8','#43513d','#82966d','#dce5cd'],night:['#292521','#39332d','#f5e9da','#bd8c62','#57483b']};let a=themes[name];['--bg','--card','--ink','--accent','--soft'].forEach((k,i)=>document.documentElement.style.setProperty(k,a[i]));localStorage.setItem('mellow_theme',name);}
+function saveQuote(){$('quoteDisplay').textContent=$('quote').value;localStorage.setItem('mellow_quote',$('quote').value);}
+function init(){let theme=localStorage.getItem('mellow_theme')||'latte';$('theme').value=theme;setTheme(theme);$('quote').value=localStorage.getItem('mellow_quote')||'';$('quoteDisplay').textContent=$('quote').value;left=25*60;showTime();render();}
+init();</script></body></html>
